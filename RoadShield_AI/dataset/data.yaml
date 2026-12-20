@@ -1,0 +1,27 @@
+# RoadShield AI - YOLO Dataset Configuration
+# Compatible with Ultralytics YOLOv8 / YOLOv11
+#
+# Expected folder structure:
+#   dataset/
+#     images/train/   labels/train/
+#     images/val/     labels/val/
+#     images/test/    labels/test/
+#
+# Class mapping covers the four RoadShield AI hazard classes.
+# When converting RDD2022 (CC BY-SA 4.0):
+#   RDD2022 D40 (Pothole)           -> 0: pothole
+#   RDD2022 D00/D10/D20 (Cracks)    -> 3: damaged_road
+# Add debris (e.g., EDK-Earth CC-BY-4.0) and waterlogging images
+# (e.g., Roboflow CC BY 4.0 / MWPD) for classes 1 and 2.
+
+path: ./dataset
+train: images/train
+val: images/val
+test: images/test
+
+nc: 4
+names:
+  0: pothole
+  1: debris
+  2: waterlogging
+  3: damaged_road

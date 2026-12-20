@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Create Account – RoadShield AI{% endblock %}
+
+{% block fullpage %}
+<div class="rs-auth-wrap">
+  <div style="width:100%;max-width:480px;" class="fade-in-up">
+    <div class="text-center mb-4">
+      <a href="{{ url_for('landing') }}" class="d-inline-flex align-items-center gap-2 text-decoration-none">
+        <span class="rs-brand-icon"><i class="bi bi-shield-check"></i></span>
+        <span class="fs-4 fw-bold text-white">RoadShield <span class="text-info">AI</span></span>
+      </a>
+      <p class="small text-secondary mt-2 mb-0">Join the community making streets safer for riders &amp; pedestrians.</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show small" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="rs-card p-4">
+      <h4 class="fw-bold mb-3">Create Your Account</h4>
+      <form method="POST" action="{{ url_for('register') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token_value() }}">
+        <div class="mb-3">
+          <label for="full_name" class="form-label">Full Name</label>
+          <input type="text" class="form-control" id="full_name" name="full_name" value="{{ form_data.get('full_name', '') }}" placeholder="e.g., Priya Sharma" required>
+        </div>
+        <div class="mb-3">
+          <label for="email" class="form-label">Email Address</label>
+          <input type="email" class="form-control" id="email" name="email" value="{{ form_data.get('email', '') }}" placeholder="you@example.com" required>
+        </div>
+        <div class="mb-3">
+          <label for="travel_mode" class="form-label">Primary Travel Mode</label>
+          <select class="form-select" id="travel_mode" name="travel_mode">
+            <option value="two_wheeler" {% if form_data.get('travel_mode', 'two_wheeler') == 'two_wheeler' %}selected{% endif %}>Two-Wheeler Rider (Scooter / Motorcycle)</option>
+            <option value="pedestrian" {% if form_data.get('travel_mode') == 'pedestrian' %}selected{% endif %}>Pedestrian</option>
+            <option value="cyclist" {% if form_data.get('travel_mode') == 'cyclist' %}selected{% endif %}>Cyclist</option>
+            <option value="other" {% if form_data.get('travel_mode') == 'other' %}selected{% endif %}>Other Road User</option>
+          </select>
+        </div>
+        <div class="row g-3 mb-4">
+          <div class="col-sm-6">
+            <label for="password" class="form-label">Password</label>
+            <input type="password" class="form-control" id="password" name="password" placeholder="Min. 6 characters" minlength="6" required>
+          </div>
+          <div class="col-sm-6">
+            <label for="confirm_password" class="form-label">Confirm Password</label>
+            <input type="password" class="form-control" id="confirm_password" name="confirm_password" placeholder="Repeat password" minlength="6" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-cyan w-100 py-2 fw-bold">
+          <i class="bi bi-person-plus-fill me-2"></i>Create Account
+        </button>
+      </form>
+
+      <p class="small text-center text-secondary mt-3 mb-0">
+        Already have an account? <a href="{{ url_for('login') }}" class="fw-semibold">Sign in</a>
+      </p>
+    </div>
+
+    <div class="text-center mt-3">
+      <a href="{{ url_for('landing') }}" class="small text-secondary"><i class="bi bi-arrow-left me-1"></i>Back to Home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

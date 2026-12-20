@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – RoadShield AI{% endblock %}
+{% block page_title %}Safety Dashboard{% endblock %}
+{% block page_subtitle %}Live road hazard statistics, high-risk zones, and recent community reports{% endblock %}
+
+{% block content %}
+<script type="application/json" id="dashboardStatsJson">{{ stats | tojson }}</script>
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4 fade-in-up">
+  <div class="col-6 col-xl-3">
+    <div class="rs-card rs-stat-card rs-card-interactive h-100" style="--stat-glow:rgba(34,211,238,0.28);">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="rs-stat-label">Total Reports</span>
+        <span class="rs-stat-icon"><i class="bi bi-clipboard-data"></i></span>
+      </div>
+      <div class="rs-stat-value">{{ stats.total_reports }}</div>
+      <div class="small text-secondary mt-1">{{ stats.my_reports }} submitted by you</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="rs-card rs-stat-card rs-card-interactive h-100" style="--stat-glow:rgba(16,185,129,0.28);">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="rs-stat-label">Verified Hazards</span>
+        <span class="rs-stat-icon" style="background:rgba(16,185,129,0.16);color:#34d399;border-color:rgba(16,185,129,0.34);"><i class="bi bi-patch-check"></i></span>
+      </div>
+      <div class="rs-stat-value text-success">{{ stats.verified_hazards }}</div>
+      <div class="small text-secondary mt-1">{{ stats.pending_reports }} awaiting review</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="rs-card rs-stat-card rs-card-interactive h-100" style="--stat-glow:rgba(239,68,68,0.3);">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="rs-stat-label">High-Risk Locations</span>
+        <span class="rs-stat-icon" style="background:rgba(239,68,68,0.16);color:#f87171;border-color:rgba(239,68,68,0.34);"><i class="bi bi-exclamation-triangle"></i></span>
+      </div>
+      <div class="rs-stat-value text-danger">{{ stats.high_risk_locations }}</div>
+      <div class="small text-secondary mt-1">Active high &amp; critical alerts</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="rs-card rs-stat-card rs-card-interactive h-100" style="--stat-glow:rgba(56,189,248,0.28);">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="rs-stat-label">Resolved</span>
+        <span class="rs-stat-icon" style="background:rgba(56,189,248,0.15);color:#7dd3fc;border-color:rgba(56,189,248,0.34);"><i class="bi bi-check2-all"></i></span>
+      </div>
+      <div class="rs-stat-value text-info">{{ stats.resolved_reports }}</div>
+      <div class="small text-secondary mt-1">{{ stats.registered_users }} registered user(s)</div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <a href="{{ url_for('detect_page') }}" class="rs-card rs-card-interactive d-flex align-items-center gap-3 text-decoration-none h-100">
+      <div class="rs-stat-icon"><i class="bi bi-camera"></i></div>
+      <div>
+        <div class="fw-bold text-white">Scan Road Image</div>
+        <div class="small text-secondary">Run AI / CV hazard analysis</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="{{ url_for('report_hazard') }}" class="rs-card rs-card-interactive d-flex align-items-center gap-3 text-decoration-none h-100">
+      <div class="rs-stat-icon" style="background:rgba(245,158,11,0.16);color:#fbbf24;border-color:rgba(245,158,11,0.34);"><i class="bi bi-geo-alt-fill"></i></div>
+      <div>
+        <div class="fw-bold text-white">Report New Hazard</div>
+        <div class="small text-secondary">Upload photo with GPS location</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-4">
+    <a href="{{ url_for('nearby_alerts') }}" class="rs-card rs-card-interactive d-flex align-items-center gap-3 text-decoration-none h-100">
+      <div class="rs-stat-icon" style="background:rgba(239,68,68,0.16);color:#f87171;border-color:rgba(239,68,68,0.34);"><i class="bi bi-broadcast"></i></div>
+      <div>
+        <div class="fw-bold text-white">Nearby Warning Radar</div>
+        <div class="small text-secondary">Check hazards around you</div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<!-- Charts & High-Risk Zones -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="rs-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-bar-chart-fill text-info me-2"></i>Reports by Hazard Category</h6>
+        <span class="small text-secondary">Excludes rejected</span>
+      </div>
+      <div style="height:260px;"><canvas id="categoryChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="rs-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-pie-chart-fill text-info me-2"></i>Severity Distribution</h6>
+        <span class="small text-secondary">Live SQLite data</span>
+      </div>
+      <div style="height:260px;"><canvas id="severityChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Recent Reports Table -->
+  <div class="col-lg-8">
+    <div class="rs-card h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-clock-history text-info me-2"></i>Recent Hazard Reports</h6>
+        <a href="{{ url_for('hazard_map') }}" class="btn btn-outline-cyan btn-sm">Open Map</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table rs-table align-middle">
+          <thead>
+            <tr>
+              <th>Hazard</th>
+              <th>Type</th>
+              <th>Severity</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in recent_reports %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ r.title }}</div>
+                  <div class="small text-secondary">{{ r.address_hint or "%.4f, %.4f"|format(r.latitude, r.longitude) }}</div>
+                </td>
+                <td class="small">{{ r.category_label }}</td>
+                <td><span class="badge badge-severity-{{ r.severity }}">{{ r.severity_label }}</span></td>
+                <td><span class="badge badge-status-{{ r.status }}">{{ r.status_label }}</span></td>
+                <td class="text-end"><a href="{{ url_for('report_detail', report_id=r.id) }}" class="btn btn-outline-cyan btn-sm">View</a></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="text-center text-secondary py-4">No reports yet. Submit the first road hazard report!</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- High-Risk Locations -->
+  <div class="col-lg-4">
+    <div class="rs-card h-100">
+      <h6 class="fw-bold mb-3"><i class="bi bi-pin-map-fill text-danger me-2"></i>Top High-Risk Zones</h6>
+      {% for z in stats.high_risk_zones %}
+        <div class="p-3 rounded-3 bg-black bg-opacity-25 border border-secondary border-opacity-25 mb-2">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div class="small fw-semibold text-white">{{ z.label }}</div>
+            <span class="badge badge-severity-{{ z.max_severity }}">{{ z.max_severity | title }}</span>
+          </div>
+          <div class="small text-secondary mt-1">{{ z.count }} active report(s) &bull; {{ "%.4f, %.4f"|format(z.latitude, z.longitude) }}</div>
+        </div>
+      {% else %}
+        <div class="text-secondary small">No active high-risk clusters right now.</div>
+      {% endfor %}
+
+      <div class="rs-safety-banner mt-3 small">
+        <i class="bi bi-info-circle-fill text-warning me-1"></i>
+        Dashboard statistics reflect reported hazards only and do not guarantee road safety.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

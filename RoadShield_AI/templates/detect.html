@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}AI Hazard Detection – RoadShield AI{% endblock %}
+{% block page_title %}AI Road Hazard Detection{% endblock %}
+{% block page_subtitle %}Upload a road image or test with synthetic demo samples to analyze potholes, debris, waterlogging, or surface damage{% endblock %}
+
+{% block content %}
+<!-- Honest Model Status Card -->
+<div class="rs-card mb-4 {% if model_status.is_trained_model %}border-success border-opacity-50{% else %}border-warning border-opacity-50{% endif %}">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div>
+      <div class="d-flex align-items-center gap-2 mb-1">
+        {% if model_status.is_trained_model %}
+          <span class="rs-mode-pill trained"><i class="bi bi-cpu-fill"></i> ACTIVE TRAINED MODEL</span>
+        {% else %}
+          <span class="rs-mode-pill demo"><i class="bi bi-exclamation-triangle-fill"></i> DEMONSTRATION MODE (NOT TRAINED AI)</span>
+        {% endif %}
+        <span class="small text-secondary">CV Backend: {{ model_status.cv_backend }}</span>
+      </div>
+      <h6 class="fw-bold mb-1">{{ model_status.mode_name }}</h6>
+      <p class="small text-secondary mb-0">{{ model_status.honesty_note }}</p>
+    </div>
+    {% if model_status.evaluation_metrics %}
+      <div class="small bg-black bg-opacity-25 rounded-3 p-2 border border-secondary border-opacity-25">
+        <div class="fw-semibold text-info">Held-Out Test Metrics</div>
+        {% if model_status.evaluation_metrics.mAP50 is defined %}
+          <div>mAP@0.5: <strong>{{ model_status.evaluation_metrics.mAP50 }}</strong> &bull; Precision: <strong>{{ model_status.evaluation_metrics.precision }}</strong> &bull; Recall: <strong>{{ model_status.evaluation_metrics.recall }}</strong></div>
+        {% else %}
+          <div>Test Acc: <strong>{{ model_status.evaluation_metrics.test_accuracy }}</strong> &bull; Macro F1: <strong>{{ model_status.evaluation_metrics.test_f1_macro }}</strong></div>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Upload / Dropzone Column -->
+  <div class="col-lg-7">
+    <div class="rs-card h-100">
+      <h6 class="fw-bold mb-3"><i class="bi bi-cloud-arrow-up-fill text-info me-2"></i>Upload Road Image</h6>
+      <input type="file" id="hazardImageInput" class="d-none" accept=".png,.jpg,.jpeg,.webp">
+      <input type="hidden" id="sampleImageInput" value="">
+
+      <div class="rs-dropzone mb-3" id="imageDropzone">
+        <i class="bi bi-cloud-upload fs-1 text-info d-block mb-2"></i>
+        <div class="fw-semibold">Drag &amp; drop a road photo here, or click to browse</div>
+        <div class="small text-secondary mt-1">Supports PNG, JPG, JPEG, WEBP (max 10 MB)</div>
+      </div>
+
+      <div id="previewWrap" class="d-none mb-3">
+        <div class="small text-secondary mb-1">Selected Image Preview:</div>
+        <img id="previewImg" src="" alt="Preview" class="img-fluid rounded-3 border border-info border-opacity-25" style="max-height:280px;object-fit:contain;">
+      </div>
+
+      <button type="button" id="analyzeBtn" class="btn btn-cyan w-100 py-2">
+        <i class="bi bi-radar me-2"></i>Analyze Road Image
+      </button>
+
+      <div id="analysisSpinner" class="d-none text-center py-4 text-info">
+        <div class="spinner-border me-2" role="status"></div>
+        <div class="mt-2 small fw-semibold">Running image analysis &amp; localizing candidate hazard regions...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Synthetic Demo Samples Column -->
+  <div class="col-lg-5">
+    <div class="rs-card h-100">
+      <h6 class="fw-bold mb-1"><i class="bi bi-images text-info me-2"></i>Quick Demo Samples</h6>
+      <p class="small text-secondary mb-3">Synthetic watermarked illustrations for instant testing (NOT real training data).</p>
+
+      <div class="row g-2">
+        {% for s in sample_images %}
+          <div class="col-6">
+            <div class="rs-sample-thumb p-1" data-sample="{{ s.filename }}" data-url="{{ s.url }}">
+              <img src="{{ s.url }}" class="img-fluid rounded-2 w-100" style="height:98px;object-fit:cover;" alt="{{ s.title }}">
+              <div class="p-1">
+                <div class="small fw-semibold text-white text-truncate">{{ s.title }}</div>
+                <div class="text-secondary" style="font-size:0.7rem;">{{ s.subtitle }}</div>
+              </div>
+            </div>
+          </div>
+        {% else %}
+          <div class="col-12 text-secondary small">Run <code>python seed_db.py</code> to generate synthetic test samples.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Results Container -->
+<div id="detectionResultBox" class="d-none"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/detect.js') }}"></script>
+{% endblock %}

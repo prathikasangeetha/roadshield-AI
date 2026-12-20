@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}My Reports – RoadShield AI{% endblock %}
+{% block page_title %}My Submitted Reports{% endblock %}
+{% block page_subtitle %}Track verification status of every road hazard you reported{% endblock %}
+
+{% block content %}
+<div class="rs-card">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="fw-bold mb-0"><i class="bi bi-journal-text text-info me-2"></i>{{ reports | length }} Report(s)</h6>
+    <a href="{{ url_for('report_hazard') }}" class="btn btn-cyan btn-sm"><i class="bi bi-plus-lg me-1"></i>Report New Hazard</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table rs-table align-middle">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Hazard</th>
+          <th>Category</th>
+          <th>Severity</th>
+          <th>Status</th>
+          <th>Submitted</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reports %}
+          <tr>
+            <td class="text-secondary">#{{ r.id }}</td>
+            <td>
+              <div class="fw-semibold">{{ r.title }}</div>
+              <div class="small text-secondary">{{ r.address_hint or "%.4f, %.4f"|format(r.latitude, r.longitude) }}</div>
+            </td>
+            <td class="small">{{ r.category_label }}</td>
+            <td><span class="badge badge-severity-{{ r.severity }}">{{ r.severity_label }}</span></td>
+            <td><span class="badge badge-status-{{ r.status }}">{{ r.status_label }}</span></td>
+            <td class="small text-secondary">{{ r.created_at.strftime('%Y-%m-%d') if r.created_at else '—' }}</td>
+            <td class="text-end text-nowrap">
+              <a href="{{ url_for('report_detail', report_id=r.id) }}" class="btn btn-outline-cyan btn-sm">View</a>
+              <form method="POST" action="{{ url_for('delete_own_report', report_id=r.id) }}" class="d-inline" onsubmit="return confirm('Delete this report?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token_value() }}">
+                <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="7" class="text-center py-4 text-secondary">
+              You haven't submitted any hazard reports yet. <a href="{{ url_for('report_hazard') }}">Report your first hazard</a>.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}RoadShield AI – Protecting Two-Wheeler Riders & Pedestrians{% endblock %}
+
+{% block fullpage %}
+<!-- Top Public Navbar -->
+<nav class="navbar navbar-expand-lg rs-landing-nav sticky-top">
+  <div class="container py-1">
+    <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-white" href="{{ url_for('landing') }}">
+      <span class="rs-brand-icon" style="width:36px;height:36px;font-size:1.1rem;"><i class="bi bi-shield-check"></i></span>
+      <span>RoadShield <span class="text-info">AI</span></span>
+    </a>
+    <button class="navbar-toggler border-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#landingNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="landingNav">
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2 my-2 my-lg-0">
+        <li class="nav-item"><a class="nav-link text-light" href="#hazards">Hazards</a></li>
+        <li class="nav-item"><a class="nav-link text-light" href="{{ url_for('detect_page') }}">AI Detection</a></li>
+        <li class="nav-item"><a class="nav-link text-light" href="{{ url_for('hazard_map') }}">Live Map</a></li>
+        <li class="nav-item"><a class="nav-link text-light" href="{{ url_for('nearby_alerts') }}">Alerts</a></li>
+        {% if current_user.is_authenticated %}
+          <li class="nav-item ms-lg-2"><a class="btn btn-cyan btn-sm px-3" href="{{ url_for('dashboard') }}">Open Dashboard</a></li>
+        {% else %}
+          <li class="nav-item ms-lg-2"><a class="btn btn-outline-cyan btn-sm px-3" href="{{ url_for('login') }}">Sign In</a></li>
+          <li class="nav-item"><a class="btn btn-cyan btn-sm px-3" href="{{ url_for('register') }}">Get Started</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="container mt-3">
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<!-- Hero Section -->
+<section class="rs-hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6 fade-in-up">
+        <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3 border border-info border-opacity-25 bg-info bg-opacity-10 small text-info fw-semibold">
+          <i class="bi bi-bicycle"></i> Protecting Two-Wheeler Riders &amp; Pedestrians
+        </div>
+        <h1 class="rs-hero-title mb-3">
+          Detect Road Hazards Early with <span class="rs-gradient-text">RoadShield AI</span>
+        </h1>
+        <p class="lead text-secondary mb-4">
+          A smart road-safety web platform combining computer-vision hazard analysis, GPS-tagged reporting,
+          interactive OpenStreetMap alerts, and community verification to give riders and pedestrians earlier situational awareness.
+        </p>
+        <div class="d-flex flex-wrap gap-3 mb-4">
+          <a href="{{ url_for('detect_page') }}" class="btn btn-cyan btn-lg px-4">
+            <i class="bi bi-cpu me-2"></i>Try AI Detection
+          </a>
+          <a href="{{ url_for('hazard_map') }}" class="btn btn-outline-cyan btn-lg px-4">
+            <i class="bi bi-map me-2"></i>Explore Hazard Map
+          </a>
+        </div>
+        <div class="row g-3 pt-2">
+          <div class="col-4">
+            <div class="fw-extrabold fs-3 text-white">{{ stats.total_reports }}</div>
+            <div class="small text-secondary">Total Reports</div>
+          </div>
+          <div class="col-4">
+            <div class="fw-extrabold fs-3 text-info">{{ stats.verified_hazards }}</div>
+            <div class="small text-secondary">Verified Hazards</div>
+          </div>
+          <div class="col-4">
+            <div class="fw-extrabold fs-3 text-warning">{{ stats.high_risk_locations }}</div>
+            <div class="small text-secondary">Active High-Risk</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 text-center fade-in-up">
+        <img src="{{ url_for('static', filename='images/hero-road.svg') }}" alt="RoadShield AI Hazard Detection" class="img-fluid rounded-4 shadow-lg">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 Hazard Categories -->
+<section id="hazards" class="py-5">
+  <div class="container">
+    <div class="text-center mb-5">
+      <h2 class="fw-bold mb-2">Four Key Road Hazards Detected</h2>
+      <p class="text-secondary mb-0">Built to highlight the everyday road conditions most dangerous for two-wheelers and pedestrians.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3">
+        <div class="rs-card rs-card-interactive h-100">
+          <div class="rs-stat-icon mb-3" style="background:rgba(239,68,68,0.16);color:#f87171;border-color:rgba(239,68,68,0.35);"><i class="bi bi-record-circle"></i></div>
+          <h5 class="fw-bold">Potholes</h5>
+          <p class="small text-secondary mb-0">Identifies dark recessed craters and broken pockets capable of throwing two-wheeler riders off balance.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="rs-card rs-card-interactive h-100">
+          <div class="rs-stat-icon mb-3" style="background:rgba(245,158,11,0.16);color:#fbbf24;border-color:rgba(245,158,11,0.35);"><i class="bi bi-cone-striped"></i></div>
+          <h5 class="fw-bold">Road Debris</h5>
+          <p class="small text-secondary mb-0">Flags loose bricks, fallen branches, gravel, and obstacles encroaching on outer lanes and footpaths.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="rs-card rs-card-interactive h-100">
+          <div class="rs-stat-icon mb-3"><i class="bi bi-droplet-half"></i></div>
+          <h5 class="fw-bold">Waterlogging</h5>
+          <p class="small text-secondary mb-0">Highlights standing water and flooded crossings that conceal hidden potholes and reduce braking grip.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="rs-card rs-card-interactive h-100">
+          <div class="rs-stat-icon mb-3" style="background:rgba(249,115,22,0.16);color:#fb923c;border-color:rgba(249,115,22,0.35);"><i class="bi bi-exclamation-diamond"></i></div>
+          <h5 class="fw-bold">Damaged Surface</h5>
+          <p class="small text-secondary mb-0">Surfaces alligator cracking, rutting, and crumbling asphalt edges dangerous during wet or night rides.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Transparent Model & Safety Notice -->
+<section class="py-4">
+  <div class="container">
+    <div class="rs-card border-info border-opacity-25">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            {% if model_status.is_trained_model %}
+              <span class="rs-mode-pill trained"><i class="bi bi-cpu"></i> {{ model_status.mode_name }}</span>
+            {% else %}
+              <span class="rs-mode-pill demo"><i class="bi bi-info-circle"></i> Demonstration Mode Active</span>
+            {% endif %}
+            <span class="small text-secondary">Transparent AI Policy</span>
+          </div>
+          <h5 class="fw-bold mb-2">Honest AI Reporting — Zero Fake Accuracy Claims</h5>
+          <p class="small text-secondary mb-2">{{ model_status.honesty_note }}</p>
+          <p class="small text-warning mb-0"><i class="bi bi-shield-exclamation me-1"></i>{{ safety_disclaimer }}</p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+          <a href="{{ url_for('register') }}" class="btn btn-cyan px-4 me-2 mb-2">Join Community</a>
+          <a href="{{ url_for('nearby_alerts') }}" class="btn btn-outline-cyan px-4 mb-2">Check Nearby Alerts</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Recent Reports Preview -->
+{% if recent_reports %}
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <h3 class="fw-bold mb-0">Recent Community Reports</h3>
+      <a href="{{ url_for('hazard_map') }}" class="btn btn-outline-cyan btn-sm">View All on Map <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+    <div class="row g-3">
+      {% for r in recent_reports %}
+      <div class="col-md-6 col-lg-3">
+        <a href="{{ url_for('report_detail', report_id=r.id) }}" class="text-decoration-none">
+          <div class="rs-card rs-card-interactive h-100 p-3">
+            {% if r.annotated_image_path or r.original_image_path %}
+              <img src="{{ url_for('static', filename=r.annotated_image_path or r.original_image_path) }}" class="rounded-3 mb-3 w-100" style="height:135px;object-fit:cover;" alt="{{ r.title }}">
+            {% endif %}
+            <div class="d-flex gap-1 mb-2 flex-wrap">
+              <span class="badge badge-severity-{{ r.severity }}">{{ r.severity_label }}</span>
+              <span class="badge badge-status-{{ r.status }}">{{ r.status_label }}</span>
+            </div>
+            <h6 class="fw-bold text-white mb-1">{{ r.title }}</h6>
+            <div class="small text-secondary"><i class="bi bi-geo-alt me-1"></i>{{ r.address_hint or "%.4f, %.4f"|format(r.latitude, r.longitude) }}</div>
+          </div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<footer class="rs-footer text-center py-4">
+  <div class="container">
+    <strong>RoadShield AI</strong> &mdash; Smart Road Hazard Detection &amp; Early-Warning System. Built with Flask, SQLite, Bootstrap 5, Leaflet.js &amp; OpenStreetMap.
+  </div>
+</footer>
+{% endblock %}

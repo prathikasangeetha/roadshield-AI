@@ -1,0 +1,10 @@
+{
+  "active_tier": "demo",
+  "mode_name": "Demonstration Mode (Heuristic Image Analysis)",
+  "is_trained_model": false,
+  "supports_bounding_boxes": true,
+  "classes": ["pothole", "debris", "waterlogging", "damaged_road"],
+  "evaluation_metrics": null,
+  "dataset_source": "Not yet trained on an external dataset. See dataset/README.md (RDD2022 CC BY-SA 4.0, EDK-Earth CC BY 4.0).",
+  "notes": "No trained weights (model/best.pt or model/hazard_classifier.joblib) are currently present. Running deterministic image-feature analysis in clearly labeled Demonstration Mode. No accuracy, precision, recall, or mAP claims are made until train_model.py is executed on a real labeled dataset."
+}

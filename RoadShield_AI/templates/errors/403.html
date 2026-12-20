@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Access Denied – RoadShield AI{% endblock %}
+{% block page_title %}403 – Access Denied{% endblock %}
+{% block content %}
+<div class="rs-card text-center py-5">
+  <i class="bi bi-shield-lock fs-1 text-danger d-block mb-3"></i>
+  <h3 class="fw-bold mb-2">Administrator Access Required</h3>
+  <p class="text-secondary mb-4">You do not have permission to view this page.</p>
+  <a href="{{ url_for('dashboard') }}" class="btn btn-cyan">Return to Dashboard</a>
+</div>
+{% endblock %}

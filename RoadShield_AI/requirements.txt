@@ -1,0 +1,32 @@
+# ============================================================
+# RoadShield AI - Python Dependencies
+# ============================================================
+# Core Web Application & Database
+Flask>=3.0.0
+Flask-Login>=0.6.3
+Flask-SQLAlchemy>=3.1.1
+Flask-WTF>=1.2.1
+WTForms>=3.1.0
+Werkzeug>=3.0.0
+
+# Image Processing, Scientific Computing & Scikit-learn ML
+numpy>=1.24.0
+Pillow>=10.0.0
+scipy>=1.11.0
+scikit-learn>=1.3.0
+joblib>=1.3.0
+pandas>=2.0.0
+matplotlib>=3.7.0
+
+# Production WSGI server (optional)
+gunicorn>=21.2.0
+
+# ------------------------------------------------------------
+# Optional Advanced AI / Computer Vision Packages
+# Uncomment and install these to enable OpenCV image analysis
+# and full YOLOv8/YOLOv11 object detection training & inference:
+# ------------------------------------------------------------
+# opencv-python-headless>=4.8.0
+# ultralytics>=8.1.0
+# torch>=2.1.0
+# torchvision>=0.16.0

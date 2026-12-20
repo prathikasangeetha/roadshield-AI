@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found – RoadShield AI{% endblock %}
+{% block page_title %}404 – Not Found{% endblock %}
+{% block content %}
+<div class="rs-card text-center py-5">
+  <i class="bi bi-compass fs-1 text-info d-block mb-3"></i>
+  <h3 class="fw-bold mb-2">Page Not Found</h3>
+  <p class="text-secondary mb-4">The requested page or hazard report does not exist.</p>
+  <a href="{{ url_for('landing') }}" class="btn btn-cyan">Back to Home</a>
+</div>
+{% endblock %}

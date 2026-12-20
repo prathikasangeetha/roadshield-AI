@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Report Road Hazard – RoadShield AI{% endblock %}
+{% block page_title %}Report a Road Hazard{% endblock %}
+{% block page_subtitle %}Capture GPS location, upload a photo, optionally run AI pre-scan, and submit to the community map{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+
+{% block content %}
+<div class="rs-safety-banner mb-4">
+  <i class="bi bi-shield-exclamation text-warning me-2"></i>
+  <strong>Safety First:</strong> Only take photos or submit reports when safely parked or standing off the roadway. Never use this app while riding.
+</div>
+
+<form method="POST" action="{{ url_for('report_hazard') }}" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token_value() }}">
+  <input type="hidden" id="sampleImageInput" name="sample_image" value="">
+
+  <div class="row g-4">
+    <!-- Left: Hazard Form -->
+    <div class="col-lg-6">
+      <div class="rs-card h-100">
+        <h6 class="fw-bold mb-3"><i class="bi bi-flag-fill text-info me-2"></i>Hazard Details</h6>
+
+        <div class="mb-3">
+          <label for="title" class="form-label">Short Title <span class="text-danger">*</span></label>
+          <input type="text" class="form-control" id="title" name="title" value="{{ form_data.get('title', '') }}" placeholder="e.g., Large pothole near bus stop" required>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            <label for="category" class="form-label">Hazard Category <span class="text-danger">*</span></label>
+            <select class="form-select" id="category" name="category" required>
+              {% for val, label in hazard_categories %}
+                <option value="{{ val }}" {% if form_data.get('category', 'pothole') == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-sm-6">
+            <label for="severity" class="form-label">Severity Level <span class="text-danger">*</span></label>
+            <select class="form-select" id="severity" name="severity" required>
+              {% for val, label in hazard_severities %}
+                <option value="{{ val }}" {% if form_data.get('severity', 'medium') == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="address_hint" class="form-label">Road Name / Landmark</label>
+          <input type="text" class="form-control" id="address_hint" name="address_hint" value="{{ form_data.get('address_hint', '') }}" placeholder="e.g., Near Central Metro Gate 2">
+        </div>
+
+        <div class="mb-3">
+          <label for="description" class="form-label">Description</label>
+          <textarea class="form-control" id="description" name="description" rows="3" placeholder="Describe lane position, depth, visibility issues, or risk to two-wheelers & pedestrians...">{{ form_data.get('description', '') }}</textarea>
+        </div>
+
+        <hr class="border-secondary border-opacity-25 my-3">
+
+        <h6 class="fw-bold mb-2"><i class="bi bi-image text-info me-2"></i>Road Image &amp; AI Analysis</h6>
+        <input type="file" id="hazardImageInput" name="image" class="form-control mb-2" accept=".png,.jpg,.jpeg,.webp">
+        <div id="previewWrap" class="d-none mb-2">
+          <img id="previewImg" src="" class="img-fluid rounded-3 border border-info border-opacity-25" style="max-height:190px;object-fit:contain;" alt="Upload preview">
+        </div>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" value="1" id="run_ai" name="run_ai" checked>
+            <label class="form-check-label small text-secondary" for="run_ai">Analyze image automatically on submit</label>
+          </div>
+          <button type="button" id="analyzeBtn" data-hide-report-link="true" class="btn btn-outline-cyan btn-sm">
+            <i class="bi bi-cpu me-1"></i>Pre-scan Image
+          </button>
+        </div>
+
+        <div id="analysisSpinner" class="d-none small text-info mb-3">
+          <span class="spinner-border spinner-border-sm me-2"></span>Analyzing image...
+        </div>
+
+        <button type="submit" class="btn btn-cyan w-100 py-2 fw-bold">
+          <i class="bi bi-send-fill me-2"></i>Submit Hazard Report
+        </button>
+      </div>
+    </div>
+
+    <!-- Right: GPS Location Picker -->
+    <div class="col-lg-6">
+      <div class="rs-card h-100">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h6 class="fw-bold mb-0"><i class="bi bi-geo-alt-fill text-info me-2"></i>GPS Location</h6>
+          <div class="d-flex gap-2">
+            <button type="button" id="captureGpsBtn" class="btn btn-cyan btn-sm">
+              <i class="bi bi-crosshair me-1"></i>Use My GPS
+            </button>
+            <button type="button" id="demoPinBtn" class="btn btn-outline-cyan btn-sm">Demo Area</button>
+          </div>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label for="latitude" class="form-label small">Latitude <span class="text-danger">*</span></label>
+            <input type="number" step="any" class="form-control" id="latitude" name="latitude" value="{{ form_data.get('latitude', '') or '12.971600' }}" required>
+          </div>
+          <div class="col-6">
+            <label for="longitude" class="form-label small">Longitude <span class="text-danger">*</span></label>
+            <input type="number" step="any" class="form-control" id="longitude" name="longitude" value="{{ form_data.get('longitude', '') or '77.594600' }}" required>
+          </div>
+        </div>
+
+        <p class="small text-secondary mb-2"><i class="bi bi-cursor-fill me-1"></i>Click anywhere on the map or drag the marker to adjust the exact hazard spot.</p>
+        <div id="pickerMap" class="rs-map rs-map-md"></div>
+        <div id="gpsStatusText" class="small text-info mt-2"></div>
+      </div>
+    </div>
+  </div>
+</form>
+
+<div id="detectionResultBox" class="d-none mt-4"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/detect.js') }}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const latEl = document.getElementById("latitude");
+    const lngEl = document.getElementById("longitude");
+    const statusEl = document.getElementById("gpsStatusText");
+    const startLat = parseFloat(latEl.value) || 12.9716;
+    const startLng = parseFloat(lngEl.value) || 77.5946;
+
+    const map = L.map("pickerMap").setView([startLat, startLng], 15);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    const marker = L.marker([startLat, startLng], { draggable: true }).addTo(map);
+    function updateInputs(lat, lng, msg) {
+      latEl.value = lat.toFixed(6);
+      lngEl.value = lng.toFixed(6);
+      if (msg) statusEl.textContent = msg;
+    }
+
+    marker.on("dragend", () => {
+      const p = marker.getLatLng();
+      updateInputs(p.lat, p.lng, `Pin moved to ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`);
+    });
+    map.on("click", (e) => {
+      marker.setLatLng(e.latlng);
+      updateInputs(e.latlng.lat, e.latlng.lng, `Selected ${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`);
+    });
+    [latEl, lngEl].forEach((el) => {
+      el.addEventListener("change", () => {
+        const la = parseFloat(latEl.value);
+        const ln = parseFloat(lngEl.value);
+        if (!isNaN(la) && !isNaN(ln)) {
+          marker.setLatLng([la, ln]);
+          map.setView([la, ln], 15);
+        }
+      });
+    });
+
+    document.getElementById("captureGpsBtn").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        statusEl.textContent = "Geolocation is not supported by your browser.";
+        return;
+      }
+      statusEl.textContent = "Requesting GPS permission...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const la = pos.coords.latitude, ln = pos.coords.longitude;
+          marker.setLatLng([la, ln]);
+          map.setView([la, ln], 17);
+          updateInputs(la, ln, `GPS captured (accuracy ~${Math.round(pos.coords.accuracy)} m).`);
+        },
+        () => { statusEl.textContent = "Could not fetch GPS. Allow location access or click on the map."; },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    });
+
+    document.getElementById("demoPinBtn").addEventListener("click", () => {
+      marker.setLatLng([12.9716, 77.5946]);
+      map.setView([12.9716, 77.5946], 15);
+      updateInputs(12.9716, 77.5946, "Centered on Bengaluru demo area.");
+    });
+  });
+</script>
+{% endblock %}
